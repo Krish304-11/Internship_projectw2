@@ -1,13 +1,160 @@
-file = open("simple.txt", "r")
+import json
+import os
+from datetime import date
 
-text = file.read()
 
-file.close()
+FILE_NAME = "expenses.json"
 
-words = text.split()
-lines = text.splitlines()
-characters = len(text)
 
-print("Number of words:", len(words))
-print("Number of lines:", len(lines))
-print("Number of characters:", characters)
+def load_expenses():
+    if os.path.exists(FILE_NAME):
+        try:
+            with open(FILE_NAME, "r") as file:
+                return json.load(file)
+
+        except (json.JSONDecodeError, OSError):
+            print("Could not read saved data.")
+
+    return []
+
+
+def save_expenses(expenses):
+    with open(FILE_NAME, "w") as file:
+        json.dump(expenses, file, indent=4)
+
+
+def add_expense(expenses):
+    description = input("Enter expense description: ")
+    category = input("Enter category: ")
+
+    try:
+        amount = float(input("Enter amount: "))
+
+        if amount <= 0:
+            print("Amount must be greater than zero.")
+            return
+
+    except ValueError:
+        print("Invalid amount!")
+        return
+
+    expense = {
+        "id": max([e["id"] for e in expenses], default=0) + 1,
+        "description": description,
+        "category": category,
+        "amount": amount,
+        "date": date.today().isoformat()
+    }
+
+    expenses.append(expense)
+    save_expenses(expenses)
+
+    print("Expense added successfully!")
+
+
+def view_expenses(expenses):
+    if not expenses:
+        print("No expenses recorded.")
+        return
+
+    print("\n===== EXPENSE RECORDS =====")
+
+    for expense in expenses:
+        print(
+            "ID:", expense["id"],
+            "| Description:", expense["description"],
+            "| Category:", expense["category"],
+            "| Amount: Rs.", expense["amount"],
+            "| Date:", expense["date"]
+        )
+
+
+def show_summary(expenses):
+    if not expenses:
+        print("No expense data available.")
+        return
+
+    # Calculate total expenses
+    total = sum(e["amount"] for e in expenses)
+
+    print("\nTotal Expenses: Rs.", round(total, 2))
+
+    # Calculate category-wise expenses
+    category_totals = {}
+
+    for expense in expenses:
+        category = expense["category"]
+
+        category_totals[category] = (
+            category_totals.get(category, 0)
+            + expense["amount"]
+        )
+
+    print("\nCategory-wise Expenses:")
+
+    for category, amount in category_totals.items():
+        print(
+            category,
+            ": Rs.",
+            round(amount, 2)
+        )
+
+
+def delete_expense(expenses):
+    try:
+        expense_id = int(
+            input("Enter expense ID to delete: ")
+        )
+
+    except ValueError:
+        print("Invalid ID.")
+        return
+
+    for expense in expenses:
+
+        if expense["id"] == expense_id:
+            expenses.remove(expense)
+
+            save_expenses(expenses)
+
+            print("Expense deleted successfully!")
+            return
+
+    print("Expense not found.")
+
+
+def main():
+    expenses = load_expenses()
+
+    while True:
+        print("\n===== PERSONAL EXPENSE TRACKER =====")
+        print("1. Add Expense")
+        print("2. View Expenses")
+        print("3. Expense Summary")
+        print("4. Delete Expense")
+        print("5. Exit")
+
+        choice = input("Enter choice: ")
+
+        if choice == "1":
+            add_expense(expenses)
+
+        elif choice == "2":
+            view_expenses(expenses)
+
+        elif choice == "3":
+            show_summary(expenses)
+
+        elif choice == "4":
+            delete_expense(expenses)
+
+        elif choice == "5":
+            print("Thank you!")
+            break
+
+        else:
+            print("Invalid choice!")
+
+
+if __name__ == "__main__":
+    main()
